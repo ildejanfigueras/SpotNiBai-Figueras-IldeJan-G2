@@ -112,3 +112,28 @@ Copy `.env.example` to `.env` and set:
 ## Notes
 - Uploaded photos (spot cover photos and profile photos) are stored in the Supabase Storage bucket, not in the repository.
 - Known limitation: when a user replaces their profile photo, the old file stays in the bucket.
+
+## Deployment
+
+**Live site:** https://spotnibai.onrender.com
+
+Hosted on Render (free web service) and deployed from the `main` branch. The database is PostgreSQL on Supabase, and uploaded photos are stored in Supabase Storage. The free instance sleeps after 15 minutes without visitors, so the first page load can take about a minute.
+
+### Test accounts
+| Role | Username | Password |
+|---|---|---|
+| Administrator | `test_admin` | `admin123123` |
+| Registered User | `test_user` | `user123123` |
+
+These are test passwords only.
+
+### Deployment steps
+1. Merge the finished work into `main` through `develop`.
+2. Production settings: `DEBUG`, `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` come from environment variables, static files are served with WhiteNoise, cookies are secure, and `gunicorn` is the server.
+3. On Render, create a Web Service from the GitHub repository: branch `main`, runtime Python 3, Free instance, region Singapore.
+4. Build command: `pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate`
+5. Start command: `gunicorn config.wsgi:application`
+6. Set the environment variables in Render (never in the code): `PYTHON_VERSION`, `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_COOKIES=True`, the `DB_*` values and the `SUPABASE_*` values.
+7. Deploy and open the live link to check it.
+8. Create the test accounts (the admin with `createsuperuser`, the user through the sign-up page) and add sample spots.
+9. An uptime monitor calls `/health/` every 5 minutes to keep the site and the database active.
